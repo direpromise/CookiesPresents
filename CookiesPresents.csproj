@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="Shared\Cookies.props" />
+  <PropertyGroup>
+    <Version>1.6.1</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Shared\VariantMemory.cs" Link="VariantMemory.cs" />
+    <Compile Include="Shared\VariantStamp.cs" Link="VariantStamp.cs" />
+    <EmbeddedResource Include="hotbar.png" LogicalName="hotbar.png" />
+    <Compile Include="Shared\VariantHotbar.cs" Link="VariantHotbar.cs" />
+    <Compile Include="Shared\IconRenderer.cs" Link="IconRenderer.cs" />
+    <Reference Include="UnityEngine.UI;UnityEngine.UIModule;Unity.Collections;Assembly-CSharp-firstpass" Private="false" />
+    <Compile Include="CookiesGiftBase.cs;Patches\GiftPatch.cs;Patches\GoldenLoot.cs;Patches\NoirVision.cs;GoldenWrap.cs" />
+    <Reference Include="Newtonsoft.Json;UnityEngine.AssetBundleModule;Unity.RenderPipelines.Core.Runtime;Unity.RenderPipelines.HighDefinition.Runtime" Private="false" />
+    <EmbeddedResource Include="gold-foil.png" LogicalName="gold-foil.png" />
+    <Content Include="giftboxes.json;giftbundle" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
