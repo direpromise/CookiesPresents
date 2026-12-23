@@ -26,6 +26,16 @@ $prefix = "BepInEx/plugins/$name"
 $entries["$prefix/$name.dll"] = "$source/$name.dll"
 foreach ($file in 'giftbundle', 'giftboxes.json') { $entries["$prefix/$file"] = "$source/$file" }
 if (!(Get-Content -LiteralPath "$source/giftboxes.json" -Raw | ConvertFrom-Json)) { throw 'No gift designs.' }
+$bundleHash = (Get-FileHash -LiteralPath "$source/giftbundle").Hash
+if (!(Get-Content -LiteralPath "$source/CookiesGiftBase.cs" -Raw).Contains($bundleHash)) {
+    throw 'Refresh the stock hotbar mapping for the updated gift bundle.'
+}
+
+# Count embedded art as well as loose files. Review the budget when adding new artwork.
+$art = "$source/icon.png", "$source/hotbar.png", "$source/gold-foil.png"
+$pngBytes = ($art | ForEach-Object { (Get-Item -LiteralPath $_).Length } | Measure-Object -Sum).Sum
+if ($pngBytes -gt 160KB) { throw "PNG assets exceed 160 KiB ($pngBytes bytes). Check lossless compression." }
+
 foreach ($path in $entries.Values) {
     $file = Get-Item -LiteralPath $path -Force
     if ($file.PSIsContainer -or $file.Length -eq 0 -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
@@ -38,6 +48,7 @@ if ([BitConverter]::ToString($icon, 0, 8) -ne '89-50-4E-47-0D-0A-1A-0A' -or
     throw 'Thunderstore requires a 256 by 256 PNG icon.'
 }
 
+$compression = if ([Enum]::GetNames([IO.Compression.CompressionLevel]) -contains 'SmallestSize') { [IO.Compression.CompressionLevel]::SmallestSize } else { [IO.Compression.CompressionLevel]::Optimal }
 $out = Join-Path $source 'dist'
 [IO.Directory]::CreateDirectory($out) | Out-Null
 $path = Join-Path $out "ChocolateCookies-$name-$version.zip"
@@ -47,7 +58,7 @@ try {
     try {
         foreach ($entry in $entries.GetEnumerator()) {
             [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-                $zip, $entry.Value, $entry.Key, [IO.Compression.CompressionLevel]::Optimal) | Out-Null
+                $zip, $entry.Value, $entry.Key, $compression) | Out-Null
         }
     } finally { $zip.Dispose() }
     [IO.File]::Move($stage, $path, $true)

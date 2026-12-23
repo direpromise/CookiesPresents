@@ -1,6 +1,6 @@
 {
   "name": "CookiesPresents",
-  "version_number": "1.6.2",
+  "version_number": "1.6.3",
   "website_url": "https://discord.gg/7r7RBpybVK",
   "description": "[v81] 16 gift wraps, a 1% chance of a golden box, Noir vision and matching hotbar icons. Client-side visuals with optional host rewards.",
   "dependencies": [
