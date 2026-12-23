@@ -54,7 +54,7 @@ Remove the old CookiesPresents first, then install with your mod manager. Instal
 
 ---
 
-# 👇 Currently added 👇 [1.6.1]
+# 👇 Currently added 👇 [1.6.2]
 
 - Gift Box (the original!) 🎁
 - Bumblebee Box 🐝
