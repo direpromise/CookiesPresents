@@ -1,8 +1,8 @@
 {
   "name": "CookiesPresents",
-  "version_number": "1.6.3",
+  "version_number": "1.6.4",
   "website_url": "https://discord.gg/7r7RBpybVK",
-  "description": "[v81] 16 gift wraps, a 1% chance of a golden box, Noir vision and matching hotbar icons. Client-side visuals with optional host rewards.",
+  "description": "🍪 [v81] Adds randomized Gift Box designs to Lethal Company! 🎁 🍪",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
     "AinaVT-LethalConfig-1.4.6"
