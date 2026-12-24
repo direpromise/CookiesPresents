@@ -12,10 +12,11 @@ namespace CookiesGift
 {
     [BepInPlugin(Guid, "CookiesPresents", modVersion)]
     [BepInDependency(ModMenu.Id, BepInDependency.DependencyFlags.SoftDependency)]
+    [BepInDependency(VariantHotbar.RuntimeIconsId, BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class CookiesGiftBase : BaseUnityPlugin
     {
         private const string Guid = "ChocolateCookies.CookiesPresents";
-        internal const string modVersion = "1.6.6";
+        internal const string modVersion = "1.6.7";
         internal static readonly List<GiftBoxConfig> Wraps = new List<GiftBoxConfig>();
         private const string All = "All wraps";
         private static readonly Dictionary<string, List<GiftBoxConfig>> Presets =
@@ -24,7 +25,7 @@ namespace CookiesGift
         internal static List<GiftBoxConfig> CurrentWraps =>
             Presets.TryGetValue(Preset.Value, out var options) ? options : Wraps;
 
-        private readonly Harmony harmony = new Harmony(Guid);
+        private static readonly Harmony harmony = new Harmony(Guid);
 
         internal static ConfigEntry<bool> ShowNames, ShowPrice, NoirEnabled, HostBonus, RichContents;
         internal static ConfigEntry<int> Multiplier, MinimumLoot;
@@ -32,9 +33,9 @@ namespace CookiesGift
 
         private void Awake()
         {
-            StartCoroutine(PluginStartup.KeepThroughSplash());
+            Application.quitting += Shutdown;
             var icons = Config.Bind("Wrapping", "Variant hotbar icons", true,
-                "Show the actual gift design in each local inventory slot.");
+                "Show each gift design in the hotbar. Turn off to use the base game or RuntimeIcons sprite.");
             var stable = Config.Bind("Wrapping", "Stable on vanilla hosts", false,
                 "Use matching designs for gifts of the same value across moves and reloads. Friends must use the same setting. Only applies if the host lacks this mod.");
             ShowNames = Config.Bind("Wrapping", "Show gift names", true,
@@ -187,8 +188,9 @@ namespace CookiesGift
                 new AcceptableValueList<string>(labels.ToArray())));
         }
 
-        private void OnDestroy()
+        private static void Shutdown()
         {
+            Application.quitting -= Shutdown;
             harmony.UnpatchSelf();
             VariantHotbar.Uninstall();
             VariantMemory.Uninstall();

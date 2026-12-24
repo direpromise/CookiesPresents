@@ -14,6 +14,7 @@ I plan to add more variants and features into this mod, if you have a suggestion
 - It adds 15 custom wraps alongside the original Gift Box, plus a rare golden one! 😳
 - I wanted more variety while keeping the game's original look! 🎁
 - The wraps are client-side, so you can join anybody with this mod, even if they don't have any mods themselves!
+- Using  Your gift boxes use its angles in the hotbar too! 🎁
 
 ---
 
@@ -54,7 +55,7 @@ Remove the old CookiesPresents first, then install with your mod manager. Instal
 
 ---
 
-# 👇 Currently added 👇 [1.6.6]
+# 👇 Currently added 👇 [1.6.7]
 
 - Gift Box (the original!) 🎁
 - Bumblebee Box 🐝
