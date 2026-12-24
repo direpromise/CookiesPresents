@@ -14,7 +14,7 @@ namespace CookiesGift
         private static void BeforeOpen(GiftBoxItem __instance, ref Item ___objectInPresentItem,
             ref GameObject ___objectInPresent, ref int ___objectInPresentValue)
         {
-            if (!__instance.IsServer || !CookiesGiftBase.HostBonus.Value ||
+            if (!__instance.IsServer || !CookiesGiftBase.NormalHost || !CookiesGiftBase.HostBonus.Value ||
                 !CookiesGiftBase.RichContents.Value || !GiftPatch.IsGolden(__instance))
                 return;
 

@@ -1,8 +1,8 @@
 {
   "name": "CookiesPresents",
-  "version_number": "1.6.7",
+  "version_number": "1.6.8",
   "website_url": "https://discord.gg/7r7RBpybVK",
-  "description": "🍪 [v81] Client-Sided mod that adds randomized Gift Box designs to Lethal Company! 🎁 🍪",
+  "description": "🍪 [v81] Client-Sided Gift Box designs with optional golden rewards when hosting! 🎁 🍪",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
     "AinaVT-LethalConfig-1.4.6"

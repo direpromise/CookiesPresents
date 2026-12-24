@@ -156,7 +156,7 @@ namespace CookiesGift
             if (node.headerText != appliedName)
                 original = node.headerText;
             appliedName = custom;
-            if (gold && gift.IsServer && GoldenSale.Active && CookiesGiftBase.HostBonus.Value &&
+            if (gold && gift.IsServer && GoldenSale.Active && CookiesGiftBase.NormalHost && CookiesGiftBase.HostBonus.Value &&
                 CookiesGiftBase.ShowPrice.Value && value > 0)
                 appliedName += $" (${GoldenSale.SaleValue(gift)} unopened)";
             node.headerText = appliedName;
@@ -198,7 +198,7 @@ namespace CookiesGift
         internal static int SaleValue(GrabbableObject item)
         {
             int value = item.scrapValue;
-            if (item is GiftBoxItem gift && gift.IsServer && CookiesGiftBase.HostBonus.Value &&
+            if (item is GiftBoxItem gift && gift.IsServer && CookiesGiftBase.NormalHost && CookiesGiftBase.HostBonus.Value &&
                 value > 0 && GiftPatch.IsGolden(gift))
                 return (int)System.Math.Min(int.MaxValue, (long)value * CookiesGiftBase.Multiplier.Value);
 

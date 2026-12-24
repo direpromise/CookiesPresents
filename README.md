@@ -27,11 +27,11 @@ I plan to add more variants and features into this mod, if you have a suggestion
 
 ## 💰 Do I open the golden one or sell it??
 
-If the host has CookiesPresents, you can sell it unopened for **5×** its usual value. A $23 box sells for $115 before the Company's buying rate!
+On a regular save with CookiesPresents on the host, you can sell it unopened for **5×** its usual value. A $23 box sells for $115 before the Company's buying rate!
 
 Open it instead and you're guaranteed a **Gold Bar** or **Cash Register** worth at least **$150** or the unopened price, whichever is higher. Regular boxes still have their usual random loot.
 
-Those are the defaults. The host can change the rewards or turn them off in **LethalConfig → CookiesPresents → Host sales**. On a vanilla host the gold is just for looks. ✨
+Those are the defaults. The host can change the rewards or turn them off in **LethalConfig → CookiesPresents → Host sales**. On a vanilla host or a **weekly challenge** the gold is just for looks. You get the usual loot & prices! ✨
 
 ## 👥 Playing with friends?
 
@@ -55,7 +55,7 @@ Remove the old CookiesPresents first, then install with your mod manager. Instal
 
 ---
 
-# 👇 Currently added 👇 [1.6.7]
+# 👇 Currently added 👇 [1.6.8]
 
 - Gift Box (the original!) 🎁
 - Bumblebee Box 🐝

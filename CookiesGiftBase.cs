@@ -16,7 +16,7 @@ namespace CookiesGift
     public sealed class CookiesGiftBase : BaseUnityPlugin
     {
         private const string Guid = "ChocolateCookies.CookiesPresents";
-        internal const string modVersion = "1.6.7";
+        internal const string modVersion = "1.6.8";
         internal static readonly List<GiftBoxConfig> Wraps = new List<GiftBoxConfig>();
         private const string All = "All wraps";
         private static readonly Dictionary<string, List<GiftBoxConfig>> Presets =
@@ -30,6 +30,16 @@ namespace CookiesGift
         internal static ConfigEntry<bool> ShowNames, ShowPrice, NoirEnabled, HostBonus, RichContents;
         internal static ConfigEntry<int> Multiplier, MinimumLoot;
         internal static ConfigEntry<float> Glitter;
+
+        // Cosmetics still work on vanilla hosts and weekly challenge moons.
+        internal static bool NormalHost
+        {
+            get
+            {
+                var round = StartOfRound.Instance;
+                return round && round.IsServer && !round.isChallengeFile;
+            }
+        }
 
         private void Awake()
         {
@@ -47,7 +57,7 @@ namespace CookiesGift
             Glitter = Config.Bind("Wrapping", "Glitter intensity", 1f, new ConfigDescription(
                 "Size of the golden glints. Set to zero to disable glitter.", new AcceptableValueRange<float>(0f, 2f)));
             HostBonus = Config.Bind("Host sales", "Golden gift bonus", true,
-                "Enable golden sales and rewards while hosting. Turn off for purely cosmetic gifts.");
+                "Enable golden sales and rewards while hosting a regular save. Weekly challenges stay cosmetic. Turn off for purely cosmetic gifts.");
             Multiplier = Config.Bind("Host sales", "Sale multiplier", 5, new ConfigDescription(
                 "Unopened price and minimum reward relative to face value. 5 pays 400% extra before the Company rate.",
                 new AcceptableValueRange<int>(1, 20)));
