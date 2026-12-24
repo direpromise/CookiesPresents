@@ -42,7 +42,6 @@ namespace CookiesGift
         [HarmonyPostfix, HarmonyPatch(nameof(GrabbableObject.SetScrapValue))]
         private static void AfterValueSync(GrabbableObject __instance)
         {
-            VariantMemory.ObserveValue(__instance);
             if (__instance is GiftBoxItem gift && gift.IsSpawned)
                 Apply(gift);
         }

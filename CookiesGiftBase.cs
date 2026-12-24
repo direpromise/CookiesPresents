@@ -43,7 +43,11 @@ namespace CookiesGift
 
         private void Awake()
         {
-            Application.quitting += Shutdown;
+            // Unity raises Application.quitting before the game's final ship save.
+            // Keep the variant hooks and their cached identities alive through Disconnect.
+            var quit = AccessTools.Method(typeof(GameNetworkManager), "OnApplicationQuit");
+            if (quit != null)
+                harmony.Patch(quit, postfix: new HarmonyMethod(typeof(CookiesGiftBase), nameof(Shutdown)));
             var icons = Config.Bind("Wrapping", "Variant hotbar icons", true,
                 "Show each gift design in the hotbar. Turn off to use the base game or RuntimeIcons sprite.");
             var stable = Config.Bind("Wrapping", "Stable on vanilla hosts", false,
@@ -200,7 +204,6 @@ namespace CookiesGift
 
         private static void Shutdown()
         {
-            Application.quitting -= Shutdown;
             harmony.UnpatchSelf();
             VariantHotbar.Uninstall();
             VariantMemory.Uninstall();
