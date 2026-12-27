@@ -16,6 +16,14 @@ I plan to add more variants and features into this mod, if you have a suggestion
 - The wraps are client-side, so you can join anybody with this mod, even if they don't have any mods themselves!
 - Using [RuntimeIcons Better Rotations](https://thunderstore.io/c/lethal-company/p/debbicar/RuntimeIcons_BetterRotations/)? Your gift boxes use its angles in the hotbar too! 🎁
 
+## 🎁 Which one are you picking up??
+
+Click a box to watch! Keep an eye on the red locker when I pick up the Noir Box. 👀
+
+| [💎 Diamond Box · 0.1%](https://raw.githubusercontent.com/direpromise/CookiesPresents/main/media/diamond.mp4) | [📺 Glitch Box](https://raw.githubusercontent.com/direpromise/CookiesPresents/main/media/glitch.mp4) | [🎬 Noir Box](https://raw.githubusercontent.com/direpromise/CookiesPresents/main/media/noir.mp4) |
+| :---: | :---: | :---: |
+| [![The diamond wrap and icy bow catching the light on the ship](https://raw.githubusercontent.com/direpromise/CookiesPresents/main/media/diamond.jpg)](https://raw.githubusercontent.com/direpromise/CookiesPresents/main/media/diamond.mp4) | [![The screen breaking up as the player grabs the Glitch Box](https://raw.githubusercontent.com/direpromise/CookiesPresents/main/media/glitch.jpg)](https://raw.githubusercontent.com/direpromise/CookiesPresents/main/media/glitch.mp4) | [![The ship turning black and white while the Noir Box is in hand](https://raw.githubusercontent.com/direpromise/CookiesPresents/main/media/noir.jpg)](https://raw.githubusercontent.com/direpromise/CookiesPresents/main/media/noir.mp4) |
+
 ---
 
 # 🎁 Which one did you get??
