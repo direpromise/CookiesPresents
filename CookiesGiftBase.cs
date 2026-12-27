@@ -16,7 +16,7 @@ namespace CookiesGift
     public sealed class CookiesGiftBase : BaseUnityPlugin
     {
         private const string Guid = "ChocolateCookies.CookiesPresents";
-        internal const string modVersion = "1.6.9";
+        internal const string modVersion = "1.6.10";
         internal static readonly List<GiftBoxConfig> Wraps = new List<GiftBoxConfig>();
         private const string All = "All wraps";
         private static readonly Dictionary<string, List<GiftBoxConfig>> Presets =
@@ -43,15 +43,12 @@ namespace CookiesGift
 
         private void Awake()
         {
-            // Unity raises Application.quitting before the game's final ship save.
-            // Keep the variant hooks and their cached identities alive through Disconnect.
-            var quit = AccessTools.Method(typeof(GameNetworkManager), "OnApplicationQuit");
-            if (quit != null)
-                harmony.Patch(quit, postfix: new HarmonyMethod(typeof(CookiesGiftBase), nameof(Shutdown)));
+            ClientRuntime.Hook(harmony, Logger, typeof(GameNetworkManager), "OnApplicationQuit",
+                typeof(CookiesGiftBase), nameof(Shutdown), signature: Type.EmptyTypes);
             var icons = Config.Bind("Wrapping", "Variant hotbar icons", true,
                 "Show each gift design in the hotbar. Turn off to use the base game or RuntimeIcons sprite.");
             var stable = Config.Bind("Wrapping", "Stable on vanilla hosts", false,
-                "Use matching designs for gifts of the same value across moves and reloads. Friends must use the same setting. Only applies if the host lacks this mod.");
+                "Use matching designs for gifts of the same value across moves and reloads. Match this setting with friends, including the host.");
             ShowNames = Config.Bind("Wrapping", "Show gift names", true,
                 "Show the wrapping name on the scanner. The displayed scrap value stays at face value.");
             NoirEnabled = Config.Bind("Wrapping", "Noir vision", true,
@@ -79,6 +76,8 @@ namespace CookiesGift
             AssetBundle bundle = null;
             try
             {
+                jsonName = ClientRuntime.FileName(jsonName, "giftboxes.json");
+                bundleName = ClientRuntime.FileName(bundleName, "giftbundle");
                 var entries = JsonConvert.DeserializeObject<List<GiftBoxConfig>>(
                     File.ReadAllText(Path.Combine(folder, jsonName)));
                 if (entries == null || entries.Count == 0)
@@ -91,7 +90,8 @@ namespace CookiesGift
                 foreach (var entry in entries)
                 {
                     if (entry != null && !string.IsNullOrWhiteSpace(entry.name) &&
-                        !string.IsNullOrWhiteSpace(entry.texture))
+                        !string.IsNullOrWhiteSpace(entry.texture) && Wraps.Count < 256 &&
+                        ClientRuntime.FileName(entry.texture, null) == entry.texture)
                     {
                         entry.Map = bundle.LoadAsset<Texture2D>("assets/modeltextures/" + entry.texture.ToLowerInvariant());
                         if (entry.Map)
@@ -110,35 +110,25 @@ namespace CookiesGift
                 ModMenu.Register(Logger, "Choose ordinary gift designs. Golden gifts stay at 1% in every preset.",
                     Preset, icons, stable, ShowNames, ShowPrice, NoirEnabled, Glitter, HostBonus, Multiplier, RichContents, MinimumLoot);
                 GoldenWrap.LoadFoil();
-                VariantMemory.Install(harmony, Guid, Logger, stable, item => item is GiftBoxItem, item =>
-                {
-                    if (item.TryGetComponent<GiftAppearance>(out var appearance)) appearance.UpdateWrap();
-                });
-                harmony.PatchAll(typeof(GiftPatch));
-                VariantHotbar.Install(harmony, Logger, icons, item =>
-                    item is GiftBoxItem && item.TryGetComponent<GiftAppearance>(out var appearance)
-                        ? appearance.IconMap : null);
+                VariantMemory.SessionEnded = GiftPatch.Clear;
+                VariantMemory.Install(harmony, Logger, stable, GiftPatch.RefreshAll);
+                GiftPatch.Install(harmony, Logger);
+                VariantHotbar.Install(harmony, Logger, icons, GiftPatch.Icon, GiftPatch.Model);
                 try
                 {
-                    NoirVision.Install(harmony);
+                    NoirVision.Install(harmony, Logger);
                 }
                 catch (Exception ex)
                 {
                     Logger.LogWarning("Noir vision unavailable. Gift wraps remain active. " + ex.Message);
                 }
-                try
-                {
-                    harmony.PatchAll(typeof(GoldenLoot));
-                }
-                catch (Exception ex)
-                {
-                    Logger.LogWarning("Golden loot unavailable. Gifts keep their original contents. " + ex);
-                }
+                ClientRuntime.Hook(harmony, Logger, typeof(GiftBoxItem), "OpenGiftBoxServerRpc",
+                    typeof(GoldenLoot), nameof(GoldenLoot.BeforeOpen), true);
                 Logger.LogInfo($"Loaded {Wraps.Count} wraps plus 1% golden gifts.");
                 try
                 {
                     harmony.PatchAll(typeof(GoldenSale));
-                    GoldenSale.Active = true;
+                    if (!GoldenSale.Active) Logger.LogWarning("No compatible sale calculation. Using normal prices.");
                 }
                 catch (Exception ex)
                 {
@@ -147,6 +137,7 @@ namespace CookiesGift
             }
             catch (Exception ex)
             {
+                Shutdown();
                 Logger.LogError("Unable to initialize gift wraps. Leaving vanilla gifts unchanged. " + ex);
             }
             finally

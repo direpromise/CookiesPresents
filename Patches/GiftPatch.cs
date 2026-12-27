@@ -7,60 +7,69 @@ using UnityEngine;
 
 namespace CookiesGift
 {
-    [HarmonyPatch(typeof(GrabbableObject))]
     internal static class GiftPatch
     {
-        [HarmonyPostfix, HarmonyPatch(nameof(GrabbableObject.Start))]
+        private static readonly Dictionary<GrabbableObject, GiftAppearance> views =
+            new Dictionary<GrabbableObject, GiftAppearance>();
+        private static readonly ulong GoldKey = VariantRoll.Hash("GoldenGift");
+
+        internal static void Install(Harmony harmony, BepInEx.Logging.ManualLogSource logger)
+        {
+            ClientRuntime.Hook(harmony, logger, typeof(GrabbableObject), "Start", typeof(GiftPatch),
+                nameof(AfterStart), signature: System.Type.EmptyTypes);
+            ClientRuntime.Hook(harmony, logger, typeof(GrabbableObject), "SetScrapValue", typeof(GiftPatch),
+                nameof(AfterValueSync), signature: new[] { typeof(int) });
+        }
+
+        internal static void RefreshAll()
+        {
+            foreach (var label in views.Values) if (label) label.UpdateWrap();
+        }
+
+        internal static void Clear()
+        {
+            foreach (var label in views.Values)
+                if (label) label.Detach();
+            views.Clear();
+            GoldenLoot.Clear();
+            GoldenWrap.ResetView();
+            NoirVision.Reset();
+        }
+
+        internal static void Forget(GrabbableObject item)
+        {
+            if (!ReferenceEquals(item, null)) views.Remove(item);
+        }
+
+        internal static bool Noir(GrabbableObject item) =>
+            views.TryGetValue(item, out var view) && view && view.IsNoir;
+        internal static Texture Icon(GrabbableObject item) =>
+            views.TryGetValue(item, out var view) && view ? view.IconMap : null;
+        internal static Mesh Model(GrabbableObject item) =>
+            views.TryGetValue(item, out var view) && view ? view.Model : null;
+        internal static void Refresh(GrabbableObject item)
+        {
+            if (views.TryGetValue(item, out var view) && view) view.UpdateWrap();
+        }
+
         private static void AfterStart(GrabbableObject __instance)
         {
-            if (__instance is GiftBoxItem gift)
-            {
-                if (gift.IsSpawned)
-                    Apply(gift);
-                else
-                    gift.StartCoroutine(WaitForSpawn(gift));
-            }
+            if (!(__instance is GiftBoxItem gift) || !gift || views.ContainsKey(gift)) return;
+            var renderer = gift.GetComponentInChildren<MeshRenderer>(true);
+            if (!renderer || !renderer.sharedMaterial) return;
+            var label = gift.gameObject.AddComponent<GiftAppearance>();
+            views.Add(gift, label);
+            label.Init(gift, renderer);
         }
 
-        private static IEnumerator WaitForSpawn(GiftBoxItem gift)
-        {
-            // Modded preview objects may be kept alive without ever spawning.
-            for (int i = 0; i < 8 && gift && !gift.IsSpawned; i++)
-                yield return null;
-            if (gift && !gift.IsSpawned)
-            {
-                var delay = new WaitForSecondsRealtime(.25f);
-                while (gift && !gift.IsSpawned)
-                    yield return delay;
-            }
-
-            if (gift)
-                Apply(gift);
-        }
-
-        // v81 can deliver the host's scrap values after Start, including on late joins.
-        [HarmonyPostfix, HarmonyPatch(nameof(GrabbableObject.SetScrapValue))]
         private static void AfterValueSync(GrabbableObject __instance)
         {
-            if (__instance is GiftBoxItem gift && gift.IsSpawned)
-                Apply(gift);
+            if (__instance is GiftBoxItem && __instance && __instance.IsSpawned)
+                Refresh(__instance);
         }
 
-        internal static bool IsGolden(GiftBoxItem gift) =>
-            VariantRoll.Pick(VariantMemory.RollValue(gift), VariantMemory.Get(gift), "GoldenGift", 0, 100) == 0;
-
-        private static void Apply(GiftBoxItem gift)
-        {
-            if (!gift.TryGetComponent<GiftAppearance>(out var label))
-            {
-                var renderer = gift.GetComponent<MeshRenderer>() ?? gift.GetComponentInChildren<MeshRenderer>(true);
-                if (!renderer || !renderer.sharedMaterial)
-                    return;
-                label = gift.gameObject.AddComponent<GiftAppearance>();
-                label.Init(gift, renderer);
-            }
-            label.UpdateWrap();
-        }
+        internal static bool IsGolden(GiftBoxItem gift) => gift && gift.itemProperties &&
+            VariantRoll.Pick(VariantMemory.RollValue(gift), VariantMemory.Get(gift), GoldKey, 0, 100) == 0;
     }
 
     internal sealed class GiftAppearance : MonoBehaviour
@@ -72,7 +81,9 @@ namespace CookiesGift
         private MaterialPropertyBlock block;
         private string original, custom, appliedName;
         private bool applied, gold;
-        internal Texture IconMap => block?.GetTexture("_BaseColorMap");
+        internal Texture IconMap { get; private set; }
+        internal Mesh Model { get; private set; }
+        private bool ready;
         internal bool IsNoir { get; private set; }
         private int value;
         private ulong id;
@@ -81,6 +92,7 @@ namespace CookiesGift
         {
             gift = item;
             target = renderer;
+            if (renderer.TryGetComponent<MeshFilter>(out var filter)) Model = filter.sharedMesh;
             block = new MaterialPropertyBlock();
             CookiesGiftBase.Preset.SettingChanged += OnPreset;
             node = gift.GetComponentInChildren<ScanNodeProperties>(true);
@@ -92,20 +104,42 @@ namespace CookiesGift
                 CookiesGiftBase.HostBonus.SettingChanged += Refresh;
                 CookiesGiftBase.Multiplier.SettingChanged += Refresh;
             }
+            OnEnable();
+        }
+
+        private void OnEnable()
+        {
+            if (!gift || ready || block == null) return;
+            if (gift.IsSpawned && !VariantHotbar.TakingPhoto(gift.itemProperties))
+            {
+                ready = true;
+                UpdateWrap();
+            }
+            else if (isActiveAndEnabled) StartCoroutine(WaitForSpawn());
+        }
+
+        private IEnumerator WaitForSpawn()
+        {
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (gift && (!gift.IsSpawned || VariantHotbar.TakingPhoto(gift.itemProperties)) &&
+                   Time.realtimeSinceStartup < deadline)
+                yield return null;
+            ready = true;
+            UpdateWrap();
         }
 
         private void OnPreset(object sender, System.EventArgs args)
         {
-            if (!gift || !gift.IsSpawned || gold) return;
+            if (!this || !gift || !gift.IsSpawned || gold) return;
             applied = false;
             UpdateWrap();
         }
 
         internal void UpdateWrap()
         {
-            if (!target)
+            if (!ready || !gift || !gift.IsSpawned || !gift.itemProperties || !target || !target.sharedMaterial)
                 return;
-            // A saved seed follows the item through ship reordering and reloads.
+            // Moving an item never changes its vanilla network ID.
             ulong nextId = VariantMemory.Get(gift);
             int nextValue = VariantMemory.RollValue(gift);
             if (applied && id == nextId && value == nextValue)
@@ -135,6 +169,7 @@ namespace CookiesGift
                 IsNoir = string.Equals(wrap.texture, "Gift11.png", System.StringComparison.OrdinalIgnoreCase);
                 custom = wrap.name;
             }
+            IconMap = block.GetTexture("_BaseColorMap");
             target.SetPropertyBlock(block);
             applied = true;
             VariantHotbar.Refresh(gift);
@@ -143,7 +178,7 @@ namespace CookiesGift
 
         private void Refresh(object sender, System.EventArgs args)
         {
-            if (!node || !gift)
+            if (!this || !node || !gift || !applied)
                 return;
             if (!CookiesGiftBase.ShowNames.Value)
             {
@@ -163,6 +198,15 @@ namespace CookiesGift
 
         private void OnDestroy()
         {
+            GiftPatch.Forget(gift);
+            Detach();
+        }
+
+        internal void Detach()
+        {
+            ready = false;
+            block = null;
+            StopAllCoroutines();
             CookiesGiftBase.Preset.SettingChanged -= OnPreset;
             CookiesGiftBase.ShowNames.SettingChanged -= Refresh;
             CookiesGiftBase.ShowPrice.SettingChanged -= Refresh;
@@ -183,23 +227,27 @@ namespace CookiesGift
         {
             var value = AccessTools.Field(typeof(GrabbableObject), nameof(GrabbableObject.scrapValue));
             var price = AccessTools.Method(typeof(GoldenSale), nameof(SaleValue));
+            bool matched = false;
             foreach (var instruction in instructions)
             {
                 if (instruction.opcode == OpCodes.Ldfld && instruction.LoadsField(value))
                 {
+                    matched = true;
                     instruction.opcode = OpCodes.Call;
                     instruction.operand = price;
                 }
                 yield return instruction;
             }
+            Active = matched;
         }
 
         internal static int SaleValue(GrabbableObject item)
         {
+            if (!item) return 0;
             int value = item.scrapValue;
             if (item is GiftBoxItem gift && gift.IsServer && CookiesGiftBase.NormalHost && CookiesGiftBase.HostBonus.Value &&
                 value > 0 && GiftPatch.IsGolden(gift))
-                return (int)System.Math.Min(int.MaxValue, (long)value * CookiesGiftBase.Multiplier.Value);
+                return VariantRoll.SaleAmount(value, CookiesGiftBase.Multiplier.Value);
 
             return value;
         }

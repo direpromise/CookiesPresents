@@ -35,9 +35,9 @@ Those are the defaults. The host can change the rewards or turn them off in **Le
 
 ## 👥 Playing with friends?
 
-Use the same version, wraps & preset to see the same boxes. If the host has the mod, your gifts keep their individual designs when you move them around, stack them and reload the save!
+Match your version, wraps, preset and stability setting with friends. Moving a gift keeps its design. A reload can assign new IDs.
 
-On a vanilla host, turn on **Stable on vanilla hosts** together if you'd like the designs to stick after moving them. Boxes with the same value will look alike and mixed stacks can still swap designs. It's off by default for more variety.
+Want your boxes to keep their designs after a reload? Turn on **Stable on vanilla hosts** together. It works on any host. Boxes with the same value will look alike. It's off by default for more variety.
 
 ## 📦 Installing
 
@@ -55,7 +55,7 @@ Remove the old CookiesPresents first, then install with your mod manager. Instal
 
 ---
 
-# 👇 Currently added 👇 [1.6.9]
+# 👇 Currently added 👇 [1.6.10]
 
 - Gift Box (the original!) 🎁
 - Bumblebee Box 🐝

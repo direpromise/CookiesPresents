@@ -1,40 +1,57 @@
 using HarmonyLib;
+using CookiesShared;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 
 namespace CookiesGift
 {
     // HDRP rebuilds the blended stack for each camera. Override only this frame's
     // gameplay view, leaving shared volume profiles and other cameras untouched.
-    [HarmonyPatch(typeof(HDCamera), "UpdateVolumeAndPhysicalParameters")]
     internal static class NoirVision
     {
         private static AccessTools.FieldRef<GiftBoxItem, bool> hasOpened;
 
-        internal static void Install(Harmony harmony)
+        private static VolumeStack lastStack;
+        private static ColorAdjustments lastColors;
+
+        internal static void Reset()
+        {
+            lastStack = null;
+            lastColors = null;
+        }
+
+        internal static void Install(Harmony harmony, BepInEx.Logging.ManualLogSource logger)
         {
             // v81 sets this before the opening RPC, including for empty gifts.
             hasOpened = AccessTools.FieldRefAccess<GiftBoxItem, bool>("hasUsedGift");
-            harmony.PatchAll(typeof(NoirVision));
+            ClientRuntime.Hook(harmony, logger, typeof(HDCamera), "UpdateVolumeAndPhysicalParameters",
+                typeof(NoirVision), nameof(AfterVolumeUpdate));
         }
 
-        [HarmonyPostfix]
+        // HDRP stores volume overrides in a per-stack dictionary.
+        private static ColorAdjustments ResolveColors(VolumeStack stack) => stack.GetComponent<ColorAdjustments>();
+
         private static void AfterVolumeUpdate(HDCamera __instance)
         {
-            if (!CookiesGiftBase.NoirEnabled.Value)
+            if (__instance == null || !CookiesGiftBase.NoirEnabled.Value)
                 return;
 
-            var round = StartOfRound.Instance;
-            var player = round ? round.localPlayerController : null;
-            if (!player || !player.isHoldingObject || player.isPlayerDead ||
+            var player = ClientRuntime.Local;
+            if (!player || !player.isHoldingObject || !player.gameplayCamera ||
                 __instance.camera != player.gameplayCamera ||
                 !(player.currentlyHeldObjectServer is GiftBoxItem gift) || !gift ||
                 !gift.IsSpawned || !gift.isHeld || gift.isPocketed || gift.playerHeldBy != player ||
-                hasOpened(gift) || !gift.TryGetComponent<GiftAppearance>(out var appearance) || !appearance.IsNoir)
+                hasOpened(gift) || !GiftPatch.Noir(gift))
                 return;
 
-            var colors = __instance.volumeStack.GetComponent<ColorAdjustments>();
-            if (colors)
-                colors.saturation.Override(-100f);
+            var stack = __instance.volumeStack;
+            if (stack == null) return;
+            if (lastStack != stack || !lastColors)
+            {
+                lastColors = ResolveColors(stack);
+                lastStack = stack;
+            }
+            if (lastColors) lastColors.saturation.Override(-100f);
         }
     }
 }
