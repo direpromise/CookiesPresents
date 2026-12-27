@@ -1,17 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <Import Project="Shared\Cookies.props" />
   <PropertyGroup>
-    <Version>1.6.10</Version>
+    <Version>1.6.11</Version>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="Shared\CollectionPanel.cs" Link="CollectionPanel.cs" />
+    <Reference Include="UnityEngine.TextRenderingModule;Unity.InputSystem" Private="false" />
     <Compile Include="Shared\VariantMemory.cs" Link="VariantMemory.cs" />
+    <Compile Include="Shared\SalePatch.cs" Link="SalePatch.cs" />
+    <Compile Include="Shared\GlintGeometry.cs" Link="GlintGeometry.cs" />
     <EmbeddedResource Include="hotbar.png" LogicalName="hotbar.png" />
     <EmbeddedResource Include="rotated.png" LogicalName="rotated.png" />
     <Compile Include="Shared\VariantHotbar.cs" Link="VariantHotbar.cs" />
     <Compile Include="Shared\IconRenderer.cs" Link="IconRenderer.cs" />
-    <Reference Include="UnityEngine.UI;UnityEngine.UIModule" Private="false" />
-    <Compile Include="CookiesGiftBase.cs;Patches\GiftPatch.cs;Patches\GoldenLoot.cs;Patches\NoirVision.cs;GoldenWrap.cs" />
+    <Reference Include="UnityEngine.AudioModule;UnityEngine.UI;UnityEngine.UIModule" Private="false" />
+    <Compile Include="CookiesGiftBase.cs;Patches\GiftPatch.cs;Patches\GoldenLoot.cs;Patches\NoirVision.cs;GoldenWrap.cs;GiftEffects.cs" />
     <Reference Include="Newtonsoft.Json;UnityEngine.AssetBundleModule;Unity.RenderPipelines.Core.Runtime;Unity.RenderPipelines.HighDefinition.Runtime" Private="false" />
+    <EmbeddedResource Include="diamond.png" LogicalName="diamond.png" />
+    <EmbeddedResource Include="glitch.png" LogicalName="glitch.png" />
+    <Compile Include="SignalTears.cs;DiamondCut.cs" />
     <EmbeddedResource Include="gold-foil.png" LogicalName="gold-foil.png" />
     <Content Include="giftboxes.json;giftbundle" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

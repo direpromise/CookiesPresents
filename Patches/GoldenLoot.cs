@@ -14,6 +14,16 @@ namespace CookiesGift
         internal static void BeforeOpen(GiftBoxItem __instance, ref Item ___objectInPresentItem,
             ref GameObject ___objectInPresent, ref int ___objectInPresentValue)
         {
+            try
+            {
+                Select(__instance, ref ___objectInPresentItem, ref ___objectInPresent, ref ___objectInPresentValue);
+            }
+            catch (Exception e) { ClientRuntime.WarnOnce("Keeping original gift contents.", e); }
+        }
+
+        private static void Select(GiftBoxItem __instance, ref Item ___objectInPresentItem,
+            ref GameObject ___objectInPresent, ref int ___objectInPresentValue)
+        {
             if (!__instance || !__instance.IsSpawned || !__instance.IsServer || !CookiesGiftBase.NormalHost || !CookiesGiftBase.HostBonus.Value ||
                 !CookiesGiftBase.RichContents.Value || !GiftPatch.IsGolden(__instance))
                 return;
@@ -44,13 +54,17 @@ namespace CookiesGift
             if (!prize || !prize.spawnPrefab)
                 return;
 
-            ___objectInPresentItem = prize;
-            ___objectInPresent = prize.spawnPrefab;
             float scale = manager.scrapValueMultiplier;
             int low = Math.Max(minimum, Mathf.FloorToInt(prize.minValue * scale));
             int high = Mathf.FloorToInt(prize.maxValue * scale);
-            int price = high > low ? low + VariantRoll.Pick(value, id, "GoldenLootValue", 0, high - low + 1) : low;
-            ___objectInPresentValue = Math.Max(___objectInPresentValue, price);
+            int price = high > low && high < int.MaxValue
+                ? low + VariantRoll.Pick(value, id, "GoldenLootValue", 0, high - low + 1) : low;
+            var prefab = prize.spawnPrefab;
+            price = Math.Max(___objectInPresentValue, price);
+            if (!prefab || !CookiesGiftBase.NormalHost) return;
+            ___objectInPresentItem = prize;
+            ___objectInPresent = prefab;
+            ___objectInPresentValue = price;
         }
     }
 }

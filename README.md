@@ -11,14 +11,19 @@ I plan to add more variants and features into this mod, if you have a suggestion
 
 # 📝 WHAT IT DOES:
 
-- It adds 15 custom wraps alongside the original Gift Box, plus a rare golden one! 😳
+- There are **19 designs** including the original Gift Box! 😳
 - I wanted more variety while keeping the game's original look! 🎁
 - The wraps are client-side, so you can join anybody with this mod, even if they don't have any mods themselves!
-- Using  Your gift boxes use its angles in the hotbar too! 🎁
+- Using [RuntimeIcons Better Rotations](https://thunderstore.io/c/lethal-company/p/debbicar/RuntimeIcons_BetterRotations/)? Your gift boxes use its angles in the hotbar too! 🎁
 
 ---
 
-# 🎁 What's new in 1.6.1?
+# 🎁 Which one did you get??
+
+- **Diamond Gift Box** 💎 Only **0.1%**! Look for tiny clear diamonds & an icy silver bow. It has regular loot. Hosts can turn on **Diamond sale bonus** under **Host sales** for **10×** the unopened value on regular saves. It’s off by default.
+- **Krampus Box** 👀 Get close and listen for scratches or breathing inside! Turn down **Krampus volume** to quiet it.
+- **Glitch Box** 📺 The question mark splits apart and flashes other wraps! Pick it up and your view breaks into strips for a second. Fainter echoes follow the box while you hold it. Set **Glitch vision** to 0 for just the box animation, or switch off **Glitch animation** to disable both. Your hotbar keeps the original question mark.
+- Open **LethalConfig → CookiesPresents → Wrapping → Open gallery** to see all the boxes. **Performance mode** reduces the sparkle distance & animation rate.
 
 - There's a **1% chance** you'll find a shiny **Golden Gift Box**! Even the bow & ribbon are gold. ✨
 - Pick up the **Noir Box** and EVERYTHING goes black & white! Drop it, open it or switch slots to get your colors back. Only the person holding it sees the effect. 🎬
@@ -37,7 +42,7 @@ Those are the defaults. The host can change the rewards or turn them off in **Le
 
 Match your version, wraps, preset and stability setting with friends. Moving a gift keeps its design. A reload can assign new IDs.
 
-Want your boxes to keep their designs after a reload? Turn on **Stable on vanilla hosts** together. It works on any host. Boxes with the same value will look alike. It's off by default for more variety.
+Turn on **Stable on vanilla hosts** together before joining to keep the same wraps across saves. Boxes with the same value will look alike. Leave it off for more variety! Changing this setting takes effect next lobby.
 
 ## 📦 Installing
 
@@ -55,7 +60,7 @@ Remove the old CookiesPresents first, then install with your mod manager. Instal
 
 ---
 
-# 👇 Currently added 👇 [1.6.10]
+# 👇 Currently added 👇 [1.6.11]
 
 - Gift Box (the original!) 🎁
 - Bumblebee Box 🐝
@@ -73,7 +78,9 @@ Remove the old CookiesPresents first, then install with your mod manager. Instal
 - Healthpack Box 🏥
 - Wack Darling Box 🎀
 - Lucky Box 🍄
+- Glitch Box 📺
 - Golden Gift Box ✨ (1%)
+- Diamond Gift Box 💎 (0.1%)
 
 ## Mods:
 

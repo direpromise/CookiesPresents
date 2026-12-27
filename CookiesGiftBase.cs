@@ -16,7 +16,7 @@ namespace CookiesGift
     public sealed class CookiesGiftBase : BaseUnityPlugin
     {
         private const string Guid = "ChocolateCookies.CookiesPresents";
-        internal const string modVersion = "1.6.10";
+        internal const string modVersion = "1.6.11";
         internal static readonly List<GiftBoxConfig> Wraps = new List<GiftBoxConfig>();
         private const string All = "All wraps";
         private static readonly Dictionary<string, List<GiftBoxConfig>> Presets =
@@ -29,34 +29,42 @@ namespace CookiesGift
 
         internal static ConfigEntry<bool> ShowNames, ShowPrice, NoirEnabled, HostBonus, RichContents;
         internal static ConfigEntry<int> Multiplier, MinimumLoot;
-        internal static ConfigEntry<float> Glitter;
+        internal static ConfigEntry<float> Glitter, KrampusVolume, GlitchVision;
+        internal static ConfigEntry<bool> Performance, Flicker, DiamondBonus;
+        internal static ConfigEntry<int> DiamondMultiplier;
 
         // Cosmetics still work on vanilla hosts and weekly challenge moons.
-        internal static bool NormalHost
-        {
-            get
-            {
-                var round = StartOfRound.Instance;
-                return round && round.IsServer && !round.isChallengeFile;
-            }
-        }
+        internal static bool NormalHost => ClientRuntime.NormalHost;
 
         private void Awake()
         {
             ClientRuntime.Hook(harmony, Logger, typeof(GameNetworkManager), "OnApplicationQuit",
                 typeof(CookiesGiftBase), nameof(Shutdown), signature: Type.EmptyTypes);
+            Performance = Config.Bind("Performance", "Performance mode", false,
+                "Limit distant effects and run glitter at up to 20 updates per second. Rolls stay the same.");
+            Flicker = Config.Bind("Wrapping", "Glitch animation", true,
+                "Split the Glitch Box into moving bands. Turn off to disable both box motion and Glitch vision.");
+            GlitchVision = Config.Bind("Wrapping", "Glitch vision", .8f, new ConfigDescription(
+                "A short signal breakup on pickup and subtle echoes when the box glitches. Zero disables the screen effect only.",
+                new AcceptableValueRange<float>(0f, 1f)));
+            KrampusVolume = Config.Bind("Wrapping", "Krampus volume", .34f, new ConfigDescription(
+                "Local scratching and breathing volume. Zero turns it off.", new AcceptableValueRange<float>(0,1)));
+            DiamondBonus = Config.Bind("Host sales", "Diamond sale bonus", false,
+                "Optional unopened Diamond Gift Box multiplier when hosting regular saves. No changes to contents.");
+            DiamondMultiplier = Config.Bind("Host sales", "Diamond multiplier", 10, new ConfigDescription(
+                "Multiplier before the Company buying rate when Diamond sale bonus is enabled.", new AcceptableValueRange<int>(1,20)));
             var icons = Config.Bind("Wrapping", "Variant hotbar icons", true,
                 "Show each gift design in the hotbar. Turn off to use the base game or RuntimeIcons sprite.");
             var stable = Config.Bind("Wrapping", "Stable on vanilla hosts", false,
-                "Use matching designs for gifts of the same value across moves and reloads. Match this setting with friends, including the host.");
+                "Next lobby. Use matching designs for gifts of the same value across moves and reloads. Match this setting with friends, including the host.");
             ShowNames = Config.Bind("Wrapping", "Show gift names", true,
                 "Show the wrapping name on the scanner. The displayed scrap value stays at face value.");
             NoirEnabled = Config.Bind("Wrapping", "Noir vision", true,
                 "See the world in black and white while holding the Noir Box. Crimson Noir stays in color.");
             ShowPrice = Config.Bind("Wrapping", "Show unopened price", false,
-                "Hosting only. Add the unopened gold sale value before the Company rate to the scanner name.");
+                "Hosting only. Add the unopened rare gift sale value before the Company rate to the scanner name.");
             Glitter = Config.Bind("Wrapping", "Glitter intensity", 1f, new ConfigDescription(
-                "Size of the golden glints. Set to zero to disable glitter.", new AcceptableValueRange<float>(0f, 2f)));
+                "Size of the gold and diamond glints. Set to zero to disable glitter.", new AcceptableValueRange<float>(0f, 2f)));
             HostBonus = Config.Bind("Host sales", "Golden gift bonus", true,
                 "Enable golden sales and rewards while hosting a regular save. Weekly challenges stay cosmetic. Turn off for purely cosmetic gifts.");
             Multiplier = Config.Bind("Host sales", "Sale multiplier", 5, new ConfigDescription(
@@ -107,11 +115,12 @@ namespace CookiesGift
 
                 RegisterStockIcons(Path.Combine(folder, bundleName));
                 RegisterPresets();
-                ModMenu.Register(Logger, "Choose ordinary gift designs. Golden gifts stay at 1% in every preset.",
-                    Preset, icons, stable, ShowNames, ShowPrice, NoirEnabled, Glitter, HostBonus, Multiplier, RichContents, MinimumLoot);
+                ModMenu.Register(Logger, "Choose ordinary gift designs. Gold stays at 1% and diamond at 0.1% in every preset.",
+                    Preset, icons, stable, ShowNames, ShowPrice, NoirEnabled, Glitter, HostBonus, Multiplier, RichContents, MinimumLoot, Performance, Flicker, GlitchVision, KrampusVolume, DiamondBonus, DiamondMultiplier);
+                ModMenu.Button(Logger, "Wrapping", "Variant preview gallery", "Browse the wraps without changing presets.", "Open gallery", GiftEffects.Gallery);
                 GoldenWrap.LoadFoil();
                 VariantMemory.SessionEnded = GiftPatch.Clear;
-                VariantMemory.Install(harmony, Logger, stable, GiftPatch.RefreshAll);
+                VariantMemory.Install(harmony, Logger, stable);
                 GiftPatch.Install(harmony, Logger);
                 VariantHotbar.Install(harmony, Logger, icons, GiftPatch.Icon, GiftPatch.Model);
                 try
@@ -120,11 +129,11 @@ namespace CookiesGift
                 }
                 catch (Exception ex)
                 {
-                    Logger.LogWarning("Noir vision unavailable. Gift wraps remain active. " + ex.Message);
+                    Logger.LogWarning("Gift vision unavailable. Gift wraps remain active. " + ex.Message);
                 }
                 ClientRuntime.Hook(harmony, Logger, typeof(GiftBoxItem), "OpenGiftBoxServerRpc",
                     typeof(GoldenLoot), nameof(GoldenLoot.BeforeOpen), true);
-                Logger.LogInfo($"Loaded {Wraps.Count} wraps plus 1% golden gifts.");
+                Logger.LogInfo($"Loaded {Wraps.Count} wraps plus glitch, gold and diamond gifts.");
                 try
                 {
                     harmony.PatchAll(typeof(GoldenSale));
@@ -181,6 +190,8 @@ namespace CookiesGift
             Theme("Midnight", "Gift4.png", "Gift10.png", "Gift11.png", "Gift12.png");
             Theme("Festive", "Gift1.png", "Gift4.png", "Gift6.png", "Gift16.png");
             Theme("Bright", "Gift2.png", "Gift5.png", "Gift9.png", "Gift14.png");
+            labels.Add("Only Glitch Box");
+            Presets.Add("Only Glitch Box", Wraps);
             foreach (var wrap in Wraps)
             {
                 string label = "Only " + wrap.name;
@@ -199,6 +210,9 @@ namespace CookiesGift
             VariantHotbar.Uninstall();
             VariantMemory.Uninstall();
             GoldenSale.Active = false;
+            CollectionPanel.Dismiss();
+            NoirVision.Uninstall();
+            GiftEffects.Release();
             GoldenWrap.Release();
             Presets.Clear();
             Wraps.Clear();

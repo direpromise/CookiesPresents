@@ -64,9 +64,9 @@ if (!(Get-Content -LiteralPath "$source/CookiesGiftBase.cs" -Raw).Contains($bund
 if ((Get-Item -LiteralPath "$source/rotated.png").Length -gt 96KB) { throw "Check lossless compression of the rotated icon atlas." }
 
 # Count embedded art as well as loose files. Review the budget when adding new artwork.
-$art = "$source/icon.png", "$source/hotbar.png", "$source/gold-foil.png"
+$art = "$source/icon.png", "$source/hotbar.png", "$source/gold-foil.png", "$source/rotated.png", "$source/diamond.png", "$source/glitch.png"
 $pngBytes = ($art | ForEach-Object { (Get-Item -LiteralPath $_).Length } | Measure-Object -Sum).Sum
-if ($pngBytes -gt 160KB) { throw "PNG assets exceed 160 KiB ($pngBytes bytes). Check lossless compression." }
+if ($pngBytes -gt 1500KB) { throw "PNG assets exceed 1500 KiB ($pngBytes bytes). Check lossless compression." }
 
 foreach ($path in $entries.Values) {
     $file = Get-Item -LiteralPath $path -Force
