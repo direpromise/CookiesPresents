@@ -16,7 +16,7 @@ namespace CookiesGift
     public sealed class CookiesGiftBase : BaseUnityPlugin
     {
         private const string Guid = "ChocolateCookies.CookiesPresents";
-        internal const string modVersion = "1.6.11";
+        internal const string modVersion = "1.6.12";
         internal static readonly List<GiftBoxConfig> Wraps = new List<GiftBoxConfig>();
         private const string All = "All wraps";
         private static readonly Dictionary<string, List<GiftBoxConfig>> Presets =

@@ -1,3 +1,10 @@
+# 1.6.12
+
+- Added a Lethal Company-style settings menu and refreshed the gift gallery.
+- Fixed the Krampus Box sometimes skipping a sound on a friend's PC during a short frame drop.
+- Fixed the Glitch Box pickup effect disappearing on slow frames. Only the holder sees it. Chat, the terminal and the pause menu suppress it without replaying the flash.
+- Improved hotbar updates when RuntimeIcons takes longer to load. Changing **Stable on vanilla hosts** now waits for the next lobby even if the ship starts empty.
+
 # 1.6.11
 
 - Added a 0.1% Diamond Gift Box, a Glitch Box and sounds inside the Krampus Box.

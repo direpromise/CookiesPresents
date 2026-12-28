@@ -6,11 +6,11 @@ using UnityEngine;
 
 namespace CookiesGift
 {
-    // ServerTime is buffered for remote transforms. These visual effects
+    // ServerTime is buffered for remote transforms. These gift effects
     // have no movement to interpolate. Undo the guest's playback buffer and
     // allow one tick for the discrete host timestamp to reach the renderer.
     // LocalTime can jump after loading or a stall, so don't use it to predict
-    // the phase. The correction is read-only and applies to these visuals only.
+    // the phase. The correction is read-only and applies to gift effects only.
     internal static class GiftClock
     {
         private static int frame = -1;
@@ -64,7 +64,11 @@ namespace CookiesGift
                 return step == 0 || step == 5 ? .45f : 1f;
             }
         }
+        private const double KrampusPeriod = 9.0;
+        private const double KrampusLead = .6;
+        private const double KrampusGrace = .5;
         private long lastBeat = -1;
+        private double krampusStart = -1;
 
         // The atlas islands match v81's PresentTex. Bake-Wraps.ps1 generates
         // both maps offline. Gameplay and inventory use the same immutable copy.
@@ -135,11 +139,12 @@ namespace CookiesGift
                     || string.Equals(w.texture,"Gift11.png",StringComparison.OrdinalIgnoreCase);
                 cards.Add(VariantHotbar.ModelCard(w.name,special?"Special":"Classic","GiftBox",w.Map,body));
             }
-            CollectionPanel.Open("CookiesPresents   /   Wrapping",cards);
+            CollectionPanel.Open("GIFT BOXES",cards);
         }
 
         internal void Begin(GiftAppearance appearance, MeshRenderer renderer, bool diamondBox, bool glitchBox, ulong id)
         {
+            if (owner != appearance || key != id) lastBeat = -1;
             owner = appearance;
             target=renderer; key=id; prism=diamondBox; digital=glitchBox;
             if (prism || digital)
@@ -161,7 +166,7 @@ namespace CookiesGift
                 block.SetFloat("_Smoothness", .58f);
                 target.SetPropertyBlock(block);
             }
-            next=0; shown=-1; lastBeat=-1;
+            next=0; shown=-1;
             enabled=true;
         }
 
@@ -175,7 +180,7 @@ namespace CookiesGift
 
         private void OnDisable()
         {
-            if (speaker) speaker.Stop();
+            StopKrampus();
             if (tears != null) tears.Hide();
             if (gem != null) gem.Hide();
             shown = -1;
@@ -201,7 +206,6 @@ namespace CookiesGift
                 Destroy(this);
                 return;
             }
-            double local = Time.unscaledTimeAsDouble;
             // A pocketed gift still has a renderer. Keep it ready to re-equip.
             if (displaying && (!target.enabled || target.forceRenderingOff))
             {
@@ -211,21 +215,17 @@ namespace CookiesGift
                 shown = -1;
                 next = 0;
             }
-            // Visual deadlines share the same clock as the effect. A stalled
-            // frame skips straight to the current step instead of replaying it.
-            double now;
-            if (digital || prism)
+            // A guest's local timer can drift past a cue when netcode corrects
+            // its clock. Schedule and sample every effect on the same timeline.
+            double now = GiftClock.Now + (key % 1237) * .13;
+            if (now < next && next - now <= 1.0) return;
+            if (!digital && !prism)
             {
-                now = GiftClock.Now + (key % 1237) * .13;
-                if (now < next && next - now <= 1.0) return;
-            }
-            else
-            {
-                if (local < next) return;
-                now = GiftClock.Now + (key % 1237) * .13;
+                UpdateKrampus(now);
+                return;
             }
 
-            double phase = digital ? now % SignalTears.Period : prism ? 0 : now % 9.0;
+            double phase = digital ? now % SignalTears.Period : 0;
             if (digital && !CookiesGiftBase.Flicker.Value)
             {
                 if (tears != null) tears.Hide();
@@ -239,41 +239,14 @@ namespace CookiesGift
                 next = now + Math.Min(1.0, SignalTears.Period - phase);
                 return;
             }
-            if (!digital && !prism)
-            {
-                float volume = CookiesGiftBase.KrampusVolume.Value;
-                if (speaker && speaker.volume != volume) speaker.volume = volume;
-                next = local + Math.Min(speaker && speaker.isPlaying ? .15 : 1.0, 9.0 - phase) - .02;
-                if (phase > .24 || lastBeat == (long)(now / 9.0)) return;
-            }
             bool lite=CookiesGiftBase.Performance.Value;
             var round=StartOfRound.Instance;
             var cam=round ? round.activeCamera : null;
             float distance=cam ? (target.transform.position-cam.transform.position).sqrMagnitude : float.MaxValue;
             bool visible=target.enabled && !target.forceRenderingOff && target.gameObject.activeInHierarchy && distance < (lite ? 121f : 625f);
-            // Keep spatial Krampus audio behind the camera. Only the optional geometry is culled.
-            if ((digital || prism) && visible && cam && !target.isVisible &&
+            if (visible && cam && !target.isVisible &&
                 Vector3.Dot(target.bounds.center - cam.transform.position, cam.transform.forward) < -target.bounds.extents.magnitude)
                 visible = false;
-            if (!digital && !prism)
-            {
-                float vol = CookiesGiftBase.KrampusVolume.Value;
-                if (!visible || distance > 64f || vol <= 0) return;
-                long beat = lastBeat = (long)(now / 9.0);
-                next = local + .15;
-                if (!speaker)
-                {
-                    var audio=new GameObject("Krampus inside");
-                    audio.transform.SetParent(transform,false);
-                    speaker=audio.AddComponent<AudioSource>();
-                    speaker.playOnAwake=false; speaker.spatialBlend=1; speaker.dopplerLevel=0;
-                    speaker.minDistance=.75f; speaker.maxDistance=8;
-                    speaker.rolloffMode=AudioRolloffMode.Linear;
-                }
-                speaker.volume=vol;
-                speaker.PlayOneShot(Noise(VariantRoll.Pick(0,key,"Krampus",(uint)beat,2)==0));
-                return;
-            }
             if (prism)
             {
                 int rate = lite ? 12 : 24;
@@ -318,6 +291,58 @@ namespace CookiesGift
             }
             if (tears == null) tears = new SignalTears(target);
             tears.Show(target, step, wraps[frame].Map);
+        }
+
+        private void StopKrampus()
+        {
+            if (!speaker) return;
+            // A hidden or pocketed box may be shown again before its cue.
+            if (krampusStart > AudioSettings.dspTime) lastBeat--;
+            krampusStart = -1;
+            speaker.Stop();
+        }
+
+        private void UpdateKrampus(double now)
+        {
+            // Queue on the mixer ahead of the beat. A main-thread stall can
+            // push the guest's network clock past the entire playback window.
+            long beat = (long)Math.Floor((now + KrampusLead) / KrampusPeriod);
+            double delay = beat * KrampusPeriod - now;
+            float volume = CookiesGiftBase.KrampusVolume.Value;
+            bool active = speaker && (speaker.isPlaying || krampusStart > AudioSettings.dspTime);
+            next = Math.Min(now + (active ? .1 : 1.0), (beat + 1) * KrampusPeriod - KrampusLead);
+            if (volume <= 0 || !target.enabled || target.forceRenderingOff || !target.gameObject.activeInHierarchy)
+            {
+                if (active) StopKrampus();
+                return;
+            }
+            if (active && speaker.volume != volume) speaker.volume = volume;
+
+            // Late spawns can still play the current beat. Discard older cues.
+            if (beat <= lastBeat || delay < -KrampusGrace) return;
+            if (delay > 0) next = Math.Min(next, beat * KrampusPeriod);
+            var round = StartOfRound.Instance;
+            var cam = round ? round.activeCamera : null;
+            if (!cam || (target.transform.position - cam.transform.position).sqrMagnitude > 64f) return;
+
+            if (!speaker)
+            {
+                var audio = new GameObject("Krampus inside");
+                audio.transform.SetParent(transform, false);
+                speaker = audio.AddComponent<AudioSource>();
+                speaker.playOnAwake = false;
+                speaker.spatialBlend = 1;
+                speaker.dopplerLevel = 0;
+                speaker.minDistance = .75f;
+                speaker.maxDistance = 8;
+                speaker.rolloffMode = AudioRolloffMode.Linear;
+            }
+            speaker.volume = volume;
+            speaker.clip = Noise(VariantRoll.Pick(0, key, "Krampus", (uint)beat, 2) == 0);
+            krampusStart = AudioSettings.dspTime + Math.Max(.01, delay);
+            speaker.PlayScheduled(krampusStart);
+            lastBeat = beat;
+            next = now + .1;
         }
 
         // A rustling envelope over two bands of noise. Both clips are shared,

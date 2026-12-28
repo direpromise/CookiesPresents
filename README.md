@@ -29,9 +29,10 @@ Keep an eye on the red locker when I pick up the Noir Box. 👀
 # 🎁 Which one did you get??
 
 - **Diamond Gift Box** 💎 Only **0.1%**! Look for tiny clear diamonds & an icy silver bow. It has regular loot. Hosts can turn on **Diamond sale bonus** under **Host sales** for **10×** the unopened value on regular saves. It’s off by default.
-- **Krampus Box** 👀 Get close and listen for scratches or breathing inside! Turn down **Krampus volume** to quiet it.
-- **Glitch Box** 📺 The question mark splits apart and flashes other wraps! Pick it up and your view breaks into strips for a second. Fainter echoes follow the box while you hold it. Set **Glitch vision** to 0 for just the box animation, or switch off **Glitch animation** to disable both. Your hotbar keeps the original question mark.
-- Open **LethalConfig → CookiesPresents → Wrapping → Open gallery** to see all the boxes. **Performance mode** reduces the sparkle distance & animation rate.
+- **Krampus Box** 👀 Get close with a friend. Did you both hear that scratching?? The breathing & scratches now stay in time through short frame drops. Turn down **Krampus volume** to quiet it.
+- **Glitch Box** 📺 Everyone sees the box glitch, but only the person holding it gets the screen effect! It starts as soon as you grab it and stays out of chat, the terminal & the pause menu. Set **Glitch vision** to 0 to keep just the box animation, or switch off **Glitch animation** to disable both.
+- Want a closer look at all **19 designs**? Open **LethalConfig → CookiesPresents → Open settings → Open gallery**. Hit **Back** to pick a preset, then **Confirm changes**. 🎁
+- **Performance mode** reduces the sparkle distance & animation rate.
 
 - There's a **1% chance** you'll find a shiny **Golden Gift Box**! Even the bow & ribbon are gold. ✨
 - Pick up the **Noir Box** and EVERYTHING goes black & white! Drop it, open it or switch slots to get your colors back. Only the person holding it sees the effect. 🎬
@@ -68,7 +69,7 @@ Remove the old CookiesPresents first, then install with your mod manager. Instal
 
 ---
 
-# 👇 Currently added 👇 [1.6.11]
+# 👇 Currently added 👇 [1.6.12]
 
 - Gift Box (the original!) 🎁
 - Bumblebee Box 🐝

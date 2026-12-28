@@ -140,11 +140,8 @@ namespace CookiesGift
 
         private IEnumerator WaitForSpawn()
         {
-            float deadline = Time.realtimeSinceStartup + 5f;
-            while (gift && (!gift.IsSpawned || VariantHotbar.TakingPhoto(gift.itemProperties)) &&
-                   Time.realtimeSinceStartup < deadline)
-                yield return null;
-            if (!gift || !gift.IsSpawned || block == null) yield break;
+            yield return VariantHotbar.WaitForAppearance(gift);
+            if (ready || !gift || !gift.IsSpawned || block == null) yield break;
             ready = true;
             UpdateWrap();
         }

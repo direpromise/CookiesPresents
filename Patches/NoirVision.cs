@@ -50,7 +50,7 @@ namespace CookiesGift
         {
             if (__instance == null || !__instance.camera) return;
             var player = ClientRuntime.Local;
-            if (!ClientRuntime.InGameplay(player)) { pending = null; held = null; return; }
+            if (!player) { pending = null; held = null; return; }
             if (__instance.camera != player.gameplayCamera) return;
             pending = null;
             if (!player.isHoldingObject || !(player.currentlyHeldObjectServer is GiftBoxItem gift) ||
@@ -61,6 +61,13 @@ namespace CookiesGift
                 return;
             }
 
+            // Menus suppress the camera without resetting the pickup timer.
+            // Dropping, opening, pocketing or changing hands still invalidates it.
+            if (!ClientRuntime.InGameplay(player))
+            {
+                if (held && GiftPatch.Signal(gift) != held) held = null;
+                return;
+            }
             bool noir = CookiesGiftBase.NoirEnabled.Value && GiftPatch.Noir(gift);
             float amount = CookiesGiftBase.GlitchVision.Value;
             var signal = !noir && amount > 0 && CookiesGiftBase.Flicker.Value ? GiftPatch.Signal(gift) : null;
@@ -87,9 +94,9 @@ namespace CookiesGift
             double now = Time.unscaledTimeAsDouble;
             if (held != signal) { held = signal; grabbed = now; }
             float age = (float)(now - grabbed);
-            // Fast attack, then a smooth return. A weaker echo uses the very
-            // same visible signal step as the held box, never a second roll.
-            float intro = Mathf.Clamp01(age * 18f) * (1f - Mathf.SmoothStep(0, 1, (age-.16f)/.94f));
+            // Show the pulse on the first rendered frame. A hitch before the
+            // next frame can outlast the entire fade. Echoes follow the box.
+            float intro = 1f - Mathf.SmoothStep(0f, 1f, (age - .16f) / .94f);
             strength = amount * Mathf.Max(intro, .31f * signal.SignalStrength);
             if (strength < .012f) return;
             tick = (int)(age * 13f);
